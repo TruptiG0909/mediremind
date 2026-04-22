@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_screen"
+    android:orientation="vertical">
+
+    <!-- Top Bar -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@color/teal_primary" android:gravity="center_vertical"
+        android:orientation="horizontal" android:padding="14dp">
+        <ImageButton android:id="@+id/btn_back" android:layout_width="36dp"
+            android:layout_height="36dp" android:background="@drawable/bg_icon_btn"
+            android:src="@drawable/ic_arrow_back" android:contentDescription="Back"
+            app:tint="@color/white" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_marginStart="12dp" android:layout_weight="1"
+            android:text="Settings" android:textColor="@color/white"
+            android:textSize="18sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="16dp">
+
+            <!-- NOTIFICATIONS section -->
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="NOTIFICATIONS" android:textSize="11sp" android:letterSpacing="0.08"
+                android:textColor="@color/text_hint" android:textStyle="bold"
+                android:layout_marginBottom="8dp" />
+
+            <androidx.cardview.widget.CardView android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginBottom="16dp"
+                app:cardCornerRadius="14dp" app:cardElevation="1dp"
+                app:cardBackgroundColor="@color/white">
+                <LinearLayout android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:orientation="vertical"
+                    android:padding="4dp">
+
+                    <!-- Push Notifications -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
+                        android:orientation="horizontal" android:paddingStart="14dp"
+                        android:paddingEnd="14dp" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="🔔  Push Notifications"
+                            android:textColor="@color/text_primary" android:textSize="14sp" />
+                        <Switch android:id="@+id/sw_notifications"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:checked="true"
+                            app:thumbTint="@color/teal_primary" app:trackTint="@color/teal_light" />
+                    </LinearLayout>
+
+                    <View android:layout_width="match_parent" android:layout_height="0.5dp"
+                        android:background="@color/divider" />
+
+                    <!-- Alarm Sound -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
+                        android:orientation="horizontal" android:paddingStart="14dp"
+                        android:paddingEnd="14dp" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="🎵  Alarm Sound"
+                            android:textColor="@color/text_primary" android:textSize="14sp" />
+                        <Switch android:id="@+id/sw_sound"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:checked="true"
+                            app:thumbTint="@color/teal_primary" app:trackTint="@color/teal_light" />
+                    </LinearLayout>
+
+                    <View android:layout_width="match_parent" android:layout_height="0.5dp"
+                        android:background="@color/divider" />
+
+                    <!-- Vibration -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
+                        android:orientation="horizontal" android:paddingStart="14dp"
+                        android:paddingEnd="14dp" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="📳  Vibration"
+                            android:textColor="@color/text_primary" android:textSize="14sp" />
+                        <Switch android:id="@+id/sw_vibration"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:checked="true"
+                            app:thumbTint="@color/teal_primary" app:trackTint="@color/teal_light" />
+                    </LinearLayout>
+
+                    <View android:layout_width="match_parent" android:layout_height="0.5dp"
+                        android:background="@color/divider" />
+
+                    <!-- Snooze Duration -->
+                    <LinearLayout android:id="@+id/row_snooze"
+                        android:layout_width="match_parent" android:layout_height="52dp"
+                        android:orientation="horizontal" android:paddingStart="14dp"
+                        android:paddingEnd="14dp" android:gravity="center_vertical"
+                        android:clickable="true" android:focusable="true"
+                        android:background="?attr/selectableItemBackground">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="😴  Snooze Duration"
+                            android:textColor="@color/text_primary" android:textSize="14sp" />
+                        <TextView android:id="@+id/tv_snooze_value"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="5 min" android:textColor="@color/text_hint"
+                            android:textSize="13sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text=" ›" android:textColor="@color/text_hint" android:textSize="18sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <!-- GENERAL section -->
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="GENERAL" android:textSize="11sp" android:letterSpacing="0.08"
+                android:textColor="@color/text_hint" android:textStyle="bold"
+                android:layout_marginBottom="8dp" />
+
+            <androidx.cardview.widget.CardView android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginBottom="16dp"
+                app:cardCornerRadius="14dp" app:cardElevation="1dp"
+                app:cardBackgroundColor="@color/white">
+                <LinearLayout android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:orientation="vertical"
+                    android:padding="4dp">
+
+                    <!-- Daily Summary -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
+                        android:orientation="horizontal" android:paddingStart="14dp"
+                        android:paddingEnd="14dp" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="📊  Daily Summary"
+                            android:textColor="@color/text_primary" android:textSize="14sp" />
+                        <Switch android:id="@+id/sw_daily_summary"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:checked="true"
+                            app:thumbTint="@color/teal_primary" app:trackTint="@color/teal_light" />
+                    </LinearLayout>
+
+                    <View android:layout_width="match_parent" android:layout_height="0.5dp"
+                        android:background="@color/divider" />
+
+                    <!-- Clear History -->
+                    <LinearLayout android:id="@+id/row_clear_history"
+                        android:layout_width="match_parent" android:layout_height="52dp"
+                        android:orientation="horizontal" android:paddingStart="14dp"
+                        android:paddingEnd="14dp" android:gravity="center_vertical"
+                        android:clickable="true" android:focusable="true"
+                        android:background="?attr/selectableItemBackground">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="🗑  Clear History"
+                            android:textColor="@color/color_red" android:textSize="14sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="›" android:textColor="@color/text_hint" android:textSize="18sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <!-- ABOUT section -->
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="ABOUT" android:textSize="11sp" android:letterSpacing="0.08"
+                android:textColor="@color/text_hint" android:textStyle="bold"
+                android:layout_marginBottom="8dp" />
+
+            <androidx.cardview.widget.CardView android:layout_width="match_parent"
+                android:layout_height="wrap_content" app:cardCornerRadius="14dp"
+                app:cardElevation="1dp" app:cardBackgroundColor="@color/white">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
+                    android:orientation="horizontal" android:paddingStart="14dp"
+                    android:paddingEnd="14dp" android:gravity="center_vertical">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:text="ℹ️  App Version"
+                        android:textColor="@color/text_primary" android:textSize="14sp" />
+                    <TextView android:id="@+id/tv_app_version"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="v1.0.0" android:textColor="@color/text_hint"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

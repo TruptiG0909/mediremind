@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Custom TextInput style -->
+    <style name="MediRemind.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxStrokeColor">@color/teal_primary</item>
+        <item name="hintTextColor">@color/text_secondary</item>
+    </style>
+
+</resources>

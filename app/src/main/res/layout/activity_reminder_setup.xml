@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_screen"
+    android:orientation="vertical">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@color/teal_primary" android:gravity="center_vertical"
+        android:orientation="horizontal" android:padding="14dp">
+        <ImageButton android:id="@+id/btn_back" android:layout_width="36dp"
+            android:layout_height="36dp" android:background="@drawable/bg_icon_btn"
+            android:src="@drawable/ic_arrow_back" android:contentDescription="Back"
+            app:tint="@color/white"/>
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_marginStart="12dp" android:layout_weight="1"
+            android:text="Reminder Setup" android:textColor="@color/white"
+            android:textSize="18sp" android:textStyle="bold"/>
+    </LinearLayout>
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="16dp">
+
+            <!-- Medicine info card -->
+            <androidx.cardview.widget.CardView android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginBottom="16dp"
+                app:cardCornerRadius="14dp" app:cardElevation="2dp"
+                app:cardBackgroundColor="@color/white">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="14dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="Selected Medicine" android:textSize="12sp"
+                        android:textColor="@color/text_hint" android:textStyle="bold"/>
+                    <TextView android:id="@+id/tv_med_name"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp" android:textSize="16sp"
+                        android:textStyle="bold" android:textColor="@color/text_primary"/>
+                    <TextView android:id="@+id/tv_med_detail"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="13sp" android:textColor="@color/text_secondary"/>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <!-- Time switches -->
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="DAILY TIMES" android:textSize="11sp" android:letterSpacing="0.08"
+                android:textColor="@color/text_hint" android:textStyle="bold"
+                android:layout_marginBottom="8dp"/>
+
+            <androidx.cardview.widget.CardView android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginBottom="8dp"
+                app:cardCornerRadius="12dp" app:cardElevation="1dp" app:cardBackgroundColor="@color/white">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:padding="14dp" android:gravity="center_vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="🌅" android:textSize="22sp"/>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:layout_marginStart="12dp"
+                        android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Morning" android:textStyle="bold"
+                            android:textColor="@color/text_primary" android:textSize="14sp"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="8:00 AM" android:textColor="@color/text_hint" android:textSize="12sp"/>
+                    </LinearLayout>
+                    <Switch android:id="@+id/sw_morning" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:checked="true"
+                        app:thumbTint="@color/teal_primary" app:trackTint="@color/teal_light"/>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <androidx.cardview.widget.CardView android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginBottom="8dp"
+                app:cardCornerRadius="12dp" app:cardElevation="1dp" app:cardBackgroundColor="@color/white">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:padding="14dp" android:gravity="center_vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="☀️" android:textSize="22sp"/>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:layout_marginStart="12dp"
+                        android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Afternoon" android:textStyle="bold"
+                            android:textColor="@color/text_primary" android:textSize="14sp"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="2:00 PM" android:textColor="@color/text_hint" android:textSize="12sp"/>
+                    </LinearLayout>
+                    <Switch android:id="@+id/sw_afternoon" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        app:thumbTint="@color/teal_primary" app:trackTint="@color/teal_light"/>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <androidx.cardview.widget.CardView android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginBottom="16dp"
+                app:cardCornerRadius="12dp" app:cardElevation="1dp" app:cardBackgroundColor="@color/white">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:padding="14dp" android:gravity="center_vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="🌙" android:textSize="22sp"/>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:layout_marginStart="12dp"
+                        android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Night" android:textStyle="bold"
+                            android:textColor="@color/text_primary" android:textSize="14sp"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="9:00 PM" android:textColor="@color/text_hint" android:textSize="12sp"/>
+                    </LinearLayout>
+                    <Switch android:id="@+id/sw_night" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:checked="true"
+                        app:thumbTint="@color/teal_primary" app:trackTint="@color/teal_light"/>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <!-- Alarm Options -->
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="ALARM OPTIONS" android:textSize="11sp" android:letterSpacing="0.08"
+                android:textColor="@color/text_hint" android:textStyle="bold"
+                android:layout_marginBottom="8dp"/>
+
+            <androidx.cardview.widget.CardView android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginBottom="8dp"
+                app:cardCornerRadius="12dp" app:cardElevation="1dp" app:cardBackgroundColor="@color/white">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="4dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:padding="12dp" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="🔔  Alarm Sound"
+                            android:textColor="@color/text_primary" android:textSize="14sp"/>
+                        <Switch android:id="@+id/sw_sound" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:checked="true"
+                            app:thumbTint="@color/teal_primary" app:trackTint="@color/teal_light"/>
+                    </LinearLayout>
+                    <View android:layout_width="match_parent" android:layout_height="0.5dp"
+                        android:background="@color/divider"/>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:padding="12dp" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="📳  Vibration"
+                            android:textColor="@color/text_primary" android:textSize="14sp"/>
+                        <Switch android:id="@+id/sw_vibration" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:checked="true"
+                            app:thumbTint="@color/teal_primary" app:trackTint="@color/teal_light"/>
+                    </LinearLayout>
+                    <View android:layout_width="match_parent" android:layout_height="0.5dp"
+                        android:background="@color/divider"/>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:padding="12dp" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="😴  Snooze (5 min)"
+                            android:textColor="@color/text_primary" android:textSize="14sp"/>
+                        <Switch android:id="@+id/sw_snooze" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:checked="true"
+                            app:thumbTint="@color/teal_primary" app:trackTint="@color/teal_light"/>
+                    </LinearLayout>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <Button android:id="@+id/btn_save_reminder"
+                android:layout_width="match_parent" android:layout_height="52dp"
+                android:layout_marginTop="8dp" android:backgroundTint="@color/teal_primary"
+                android:text="Save Reminders" android:textColor="@color/white"
+                android:textSize="16sp" android:textStyle="bold"
+                style="@style/Widget.Material3.Button"/>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

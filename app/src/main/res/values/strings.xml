@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MediRemind</string>
+    <string name="tagline">Never miss a dose again</string>
+    <string name="add_medicine">Add Medicine</string>
+    <string name="edit_medicine">Edit Medicine</string>
+    <string name="delete_medicine">Delete Medicine</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="history">History</string>
+    <string name="settings">Settings</string>
+    <string name="daily_summary">Daily Summary</string>
+    <string name="reminder_setup">Reminder Setup</string>
+    <string name="medicine_name">Medicine Name</string>
+    <string name="dosage">Dosage</string>
+    <string name="type">Type</string>
+    <string name="start_date">Start Date</string>
+    <string name="end_date">End Date</string>
+    <string name="taken">Taken</string>
+    <string name="missed">Missed</string>
+    <string name="pending">Pending</string>
+    <string name="notification_title">Time to take your medicine!</string>
+    <string name="mark_taken">Mark as Taken</string>
+    <string name="snooze">Snooze 5 min</string>
+</resources>
