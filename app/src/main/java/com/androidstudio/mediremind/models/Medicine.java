@@ -58,7 +58,7 @@ public class Medicine {
     public void setCreatedAt(long createdAt) { this.createdAt = createdAt; }
 
     public String getTypeEmoji() {
-        switch (type != null ? type.toLowerCase() : "") {
+        switch (type != null ? type.toLowerCase(java.util.Locale.ROOT) : "") {
             case "syrup":     return "🧴";
             case "injection": return "💉";
             default:          return "💊";

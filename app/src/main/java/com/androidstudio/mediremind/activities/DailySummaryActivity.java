@@ -8,8 +8,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.androidstudio.mediremind.R;
 import com.androidstudio.mediremind.adapters.LogAdapter;
 import com.androidstudio.mediremind.database.AppDatabase;
+import com.androidstudio.mediremind.database.MedicineLogDao;
+import com.androidstudio.mediremind.models.MedicineLog;
 import com.androidstudio.mediremind.utils.DateUtils;
-import java.util.concurrent.Executors;
+import java.util.List;
 
 public class DailySummaryActivity extends AppCompatActivity {
 
@@ -53,28 +55,32 @@ public class DailySummaryActivity extends AppCompatActivity {
     }
 
     private void loadSummary() {
-        String today = DateUtils.today();
-
-        // Stats from DB
-        Executors.newSingleThreadExecutor().execute(() -> {
-            int taken   = db.medicineLogDao().getTakenCountForDate(today);
-            int missed  = db.medicineLogDao().getMissedCountForDate(today);
-            int pending = db.medicineLogDao().getPendingCountForDate(today);
-            int total   = db.medicineLogDao().getTotalCountForDate(today);
-            int rate    = total > 0 ? (int) ((taken / (float) total) * 100) : 0;
-
-            runOnUiThread(() -> {
-                tvTaken.setText(String.valueOf(taken));
-                tvMissed.setText(String.valueOf(missed));
-                tvPending.setText(String.valueOf(pending));
-                tvTotal.setText(String.valueOf(total));
-                tvRate.setText(rate + "%");
-                progressAdherence.setProgress(rate);
-            });
+        // One LiveData drives both the list and the stats, so they stay in sync
+        // (stats used to be a one-off query that never refreshed).
+        db.medicineLogDao().getLogsByDate(DateUtils.today()).observe(this, logs -> {
+            logAdapter.setLogs(logs);
+            renderStats(logs);
         });
+    }
 
-        // Logs for today
-        db.medicineLogDao().getLogsByDate(today)
-                .observe(this, logs -> logAdapter.setLogs(logs));
+    private void renderStats(List<MedicineLog> logs) {
+        int taken = 0, missed = 0, pending = 0;
+        if (logs != null) {
+            for (MedicineLog log : logs) {
+                if (log.getMedicineId() == MedicineLogDao.SUMMARY_MEDICINE_ID) continue;
+                if ("taken".equals(log.getStatus()))       taken++;
+                else if ("missed".equals(log.getStatus())) missed++;
+                else                                        pending++;
+            }
+        }
+        int total = taken + missed + pending;
+        int rate  = total > 0 ? Math.round(taken * 100f / total) : 0;
+
+        tvTaken.setText(String.valueOf(taken));
+        tvMissed.setText(String.valueOf(missed));
+        tvPending.setText(String.valueOf(pending));
+        tvTotal.setText(String.valueOf(total));
+        tvRate.setText(rate + "%");
+        progressAdherence.setProgress(rate);
     }
 }

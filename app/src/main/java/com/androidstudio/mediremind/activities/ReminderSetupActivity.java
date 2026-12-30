@@ -7,7 +7,10 @@ import com.androidstudio.mediremind.R;
 import com.androidstudio.mediremind.database.AppDatabase;
 import com.androidstudio.mediremind.models.Medicine;
 import com.androidstudio.mediremind.utils.AlarmHelper;
-import java.util.concurrent.Executors;
+import com.androidstudio.mediremind.utils.AppExecutors;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
 
 public class ReminderSetupActivity extends AppCompatActivity {
 
@@ -19,6 +22,10 @@ public class ReminderSetupActivity extends AppCompatActivity {
     private Switch swSound, swVibration, swSnooze;
     private TextView tvMedName, tvMedDetail;
     private Button btnSave;
+
+    // Actual times per slot: start with defaults, replaced by the medicine's custom
+    // times on load so saving here no longer resets them to 08:00 / 14:00 / 21:00.
+    private String morningTime = "08:00", afternoonTime = "14:00", nightTime = "21:00";
     private ImageButton btnBack;
 
     @Override
@@ -50,17 +57,23 @@ public class ReminderSetupActivity extends AppCompatActivity {
     }
 
     private void loadMedicine() {
-        Executors.newSingleThreadExecutor().execute(() -> {
-            medicine = db.medicineDao().getMedicineById(medicineId);
+        AppExecutors.io().execute(() -> {
+            Medicine loaded = db.medicineDao().getMedicineById(medicineId);
             runOnUiThread(() -> {
-                if (medicine == null) return;
+                if (isFinishing() || isDestroyed() || loaded == null) return;
+                medicine = loaded;
                 tvMedName.setText(medicine.getName());
                 tvMedDetail.setText(medicine.getDosage() + " · " + medicine.getType());
 
                 if (medicine.getReminderTimes() != null) {
-                    swMorning.setChecked(medicine.getReminderTimes().contains("08:00"));
-                    swAfternoon.setChecked(medicine.getReminderTimes().contains("14:00"));
-                    swNight.setChecked(medicine.getReminderTimes().contains("21:00"));
+                    for (String t : medicine.getReminderTimes()) {
+                        int h;
+                        try { h = Integer.parseInt(t.split(":")[0].trim()); }
+                        catch (Exception e) { continue; }
+                        if (h < 12)      { morningTime = t;   swMorning.setChecked(true); }
+                        else if (h < 18) { afternoonTime = t; swAfternoon.setChecked(true); }
+                        else             { nightTime = t;     swNight.setChecked(true); }
+                    }
                 }
                 swSound.setChecked(medicine.isSoundEnabled());
                 swVibration.setChecked(medicine.isVibrationEnabled());
@@ -71,20 +84,28 @@ public class ReminderSetupActivity extends AppCompatActivity {
     private void saveReminder() {
         if (medicine == null) return;
 
-        java.util.List<String> times = new java.util.ArrayList<>();
-        if (swMorning.isChecked())   times.add("08:00");
-        if (swAfternoon.isChecked()) times.add("14:00");
-        if (swNight.isChecked())     times.add("21:00");
+        TreeSet<String> timeSet = new TreeSet<>();
+        if (swMorning.isChecked())   timeSet.add(morningTime);
+        if (swAfternoon.isChecked()) timeSet.add(afternoonTime);
+        if (swNight.isChecked())     timeSet.add(nightTime);
+        List<String> times = new ArrayList<>(timeSet);
+        if (times.isEmpty()) {
+            Toast.makeText(this, "Please select at least one reminder time",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
 
         medicine.setReminderTimes(times);
         medicine.setSoundEnabled(swSound.isChecked());
         medicine.setVibrationEnabled(swVibration.isChecked());
 
-        Executors.newSingleThreadExecutor().execute(() -> {
-            AlarmHelper.cancelAlarms(this, medicine);
-            db.medicineDao().update(medicine);
-            AlarmHelper.scheduleAlarms(this, medicine);
+        final Medicine toSave = medicine;
+        AppExecutors.io().execute(() -> {
+            db.medicineDao().update(toSave);
+            // scheduleAlarms() cancels all slots first, including ones just switched off.
+            AlarmHelper.scheduleAlarms(getApplicationContext(), toSave);
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 Toast.makeText(this, "Reminders updated!", Toast.LENGTH_SHORT).show();
                 finish();
             });

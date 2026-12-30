@@ -85,13 +85,20 @@ public class LogAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             if (isSummary) {
                 h.tvEmoji.setText("📊");
                 h.tvEmoji.setBackgroundResource(R.drawable.bg_med_icon);
+            } else {
+                // Reset: a recycled summary row would otherwise keep bg_med_icon.
+                h.tvEmoji.setBackgroundResource(R.drawable.bg_log_icon_taken);
+            }
+
+            if (isSummary) {
                 h.tvTime.setText(log.getDosage()); // summary text in dosage field
             } else {
                 h.tvTime.setText(DateUtils.formatTime12h(log.getScheduledTime())
                         + "  ·  " + log.getDosage());
             }
 
-            switch (log.getStatus()) {
+            String status = log.getStatus() != null ? log.getStatus() : "pending";
+            switch (status) {
                 case "taken":
                     if (!isSummary) h.tvEmoji.setText("✅");
                     h.tvStatus.setText(isSummary ? "All Done" : "Taken");
