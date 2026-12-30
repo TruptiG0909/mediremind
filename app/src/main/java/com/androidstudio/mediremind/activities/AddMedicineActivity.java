@@ -10,10 +10,11 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.androidstudio.mediremind.database.AppDatabase;
 import com.androidstudio.mediremind.models.Medicine;
 import com.androidstudio.mediremind.models.MedicineLog;
+import com.androidstudio.mediremind.database.MedicineLogDao;
 import com.androidstudio.mediremind.utils.AlarmHelper;
+import com.androidstudio.mediremind.utils.AppExecutors;
 import com.androidstudio.mediremind.utils.DateUtils;
 import java.util.*;
-import java.util.concurrent.Executors;
 
 public class AddMedicineActivity extends AppCompatActivity {
 
@@ -46,7 +47,11 @@ public class AddMedicineActivity extends AppCompatActivity {
         btnSave.setOnClickListener(v -> saveMedicine());
 
         editingId = getIntent().getIntExtra("medicine_id", -1);
-        if (editingId != -1) loadForEdit(editingId);
+        if (editingId != -1) {
+            // Block saving until the record is loaded; saving earlier created a duplicate.
+            btnSave.setEnabled(false);
+            loadForEdit(editingId);
+        }
     }
 
     private void bindViews() {
@@ -65,13 +70,13 @@ public class AddMedicineActivity extends AppCompatActivity {
         btnBack         = findViewById(R.id.btn_back);
 
         Calendar cal = Calendar.getInstance();
-        tvStartDate.setText(formatDate(cal));
+        tvStartDate.setText(DateUtils.formatStorageDate(cal));
         cal.add(Calendar.DAY_OF_YEAR, 7);
-        tvEndDate.setText(formatDate(cal));
+        tvEndDate.setText(DateUtils.formatStorageDate(cal));
 
-        tvMorningTime.setText(format12h(morningTime));
-        tvAfternoonTime.setText(format12h(afternoonTime));
-        tvNightTime.setText(format12h(nightTime));
+        tvMorningTime.setText(DateUtils.formatTime12h(morningTime));
+        tvAfternoonTime.setText(DateUtils.formatTime12h(afternoonTime));
+        tvNightTime.setText(DateUtils.formatTime12h(nightTime));
     }
 
     private void setupDatePickers() {
@@ -80,29 +85,31 @@ public class AddMedicineActivity extends AppCompatActivity {
     }
 
     private void showDatePicker(TextView target) {
-        Calendar c = Calendar.getInstance();
+        // Open the picker on the field's current date instead of always "today".
+        Calendar c = DateUtils.parseDate(target.getText().toString());
+        if (c == null) c = Calendar.getInstance();
         new DatePickerDialog(this, (view, y, m, d) -> {
             Calendar p = Calendar.getInstance();
             p.set(y, m, d);
-            target.setText(formatDate(p));
+            target.setText(DateUtils.formatStorageDate(p));
         }, c.get(Calendar.YEAR), c.get(Calendar.MONTH),
                 c.get(Calendar.DAY_OF_MONTH)).show();
     }
 
     private void setupTimePickers() {
         tvMorningTime.setOnClickListener(v -> pickTime(morningTime, (h, m) -> {
-            morningTime = fmt24(h, m);
-            tvMorningTime.setText(format12h(morningTime));
+            morningTime = DateUtils.formatStorageTime(h, m);
+            tvMorningTime.setText(DateUtils.formatTime12h(morningTime));
             cbMorning.setChecked(true);
         }));
         tvAfternoonTime.setOnClickListener(v -> pickTime(afternoonTime, (h, m) -> {
-            afternoonTime = fmt24(h, m);
-            tvAfternoonTime.setText(format12h(afternoonTime));
+            afternoonTime = DateUtils.formatStorageTime(h, m);
+            tvAfternoonTime.setText(DateUtils.formatTime12h(afternoonTime));
             cbAfternoon.setChecked(true);
         }));
         tvNightTime.setOnClickListener(v -> pickTime(nightTime, (h, m) -> {
-            nightTime = fmt24(h, m);
-            tvNightTime.setText(format12h(nightTime));
+            nightTime = DateUtils.formatStorageTime(h, m);
+            tvNightTime.setText(DateUtils.formatTime12h(nightTime));
             cbNight.setChecked(true);
         }));
     }
@@ -129,11 +136,13 @@ public class AddMedicineActivity extends AppCompatActivity {
         if      (typeId == R.id.rb_syrup)     type = "Syrup";
         else if (typeId == R.id.rb_injection) type = "Injection";
 
-        List<String> times = new ArrayList<>();
-        if (cbMorning.isChecked())   times.add(morningTime);
-        if (cbAfternoon.isChecked()) times.add(afternoonTime);
-        if (cbNight.isChecked())     times.add(nightTime);
-        Collections.sort(times);
+        // TreeSet: sorted and de-duplicated (two slots set to the same time
+        // used to create duplicate alarms and log rows).
+        Set<String> timeSet = new TreeSet<>();
+        if (cbMorning.isChecked())   timeSet.add(morningTime);
+        if (cbAfternoon.isChecked()) timeSet.add(afternoonTime);
+        if (cbNight.isChecked())     timeSet.add(nightTime);
+        List<String> times = new ArrayList<>(timeSet);
 
         if (times.isEmpty()) {
             Toast.makeText(this,
@@ -142,67 +151,68 @@ public class AddMedicineActivity extends AppCompatActivity {
             return;
         }
 
-        Medicine medicine = (editingMedicine != null) ? editingMedicine : new Medicine();
+        String startDate = tvStartDate.getText().toString();
+        String endDate   = tvEndDate.getText().toString();
+        if (endDate.compareTo(startDate) < 0) {
+            Toast.makeText(this, "End date cannot be before start date",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        final boolean isEdit = editingMedicine != null;
+        Medicine medicine = isEdit ? editingMedicine : new Medicine();
         medicine.setName(name);
         medicine.setDosage(dosage);
         medicine.setType(type);
-        medicine.setStartDate(tvStartDate.getText().toString());
-        medicine.setEndDate(tvEndDate.getText().toString());
+        medicine.setStartDate(startDate);
+        medicine.setEndDate(endDate);
         medicine.setReminderTimes(times);
-        medicine.setSoundEnabled(true);
-        medicine.setVibrationEnabled(true);
+        if (!isEdit) {
+            // Keep per-medicine sound/vibration choices when editing (they were reset to on).
+            medicine.setSoundEnabled(true);
+            medicine.setVibrationEnabled(true);
+        }
         medicine.setActive(true);
 
-        final String finalDosage = dosage;
-        final List<String> finalTimes = times;
+        btnSave.setEnabled(false); // prevent double-tap duplicates
 
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.io().execute(() -> {
             int id;
-            if (editingMedicine != null) {
-                // IMPORTANT: cancel OLD alarms BEFORE updating
-                AlarmHelper.cancelAlarms(this, editingMedicine);
+            if (isEdit) {
                 db.medicineDao().update(medicine);
                 id = medicine.getId();
             } else {
-                long newId = db.medicineDao().insert(medicine);
-                medicine.setId((int) newId);
-                id = (int) newId;
+                id = (int) db.medicineDao().insert(medicine);
+                medicine.setId(id);
             }
 
-            // Schedule new exact alarms AFTER DB write
-            AlarmHelper.scheduleAlarms(this, medicine);
+            // Cancels every slot of this medicine (including ones removed in this edit)
+            // and schedules the new times, honouring start/end dates.
+            AlarmHelper.scheduleAlarms(getApplicationContext(), medicine);
 
-            // ── Create pending log entries for today ───────────
-            // This fixes stats (Total/Taken/Pending) on other phones.
-            // Without this, stats show 0 until the first alarm fires.
+            // ── Pending log entries for today, so stats are right before the first alarm ──
+            MedicineLogDao logDao = db.medicineLogDao();
             String today = DateUtils.today();
-            for (String t : finalTimes) {
-                // Only insert if not already logged today for this slot
-                List<MedicineLog> existing =
-                        db.medicineLogDao().getLogsByDateSync(today);
-                boolean exists = false;
-                for (MedicineLog log : existing) {
-                    if (log.getMedicineId() == id && t.equals(log.getScheduledTime())) {
-                        exists = true;
-                        break;
-                    }
-                }
-                if (!exists) {
+            // Drop today's pending rows for slots that may have been removed/renamed.
+            logDao.deletePendingForMedicineOnDate(id, today);
+            if (DateUtils.isWithinRange(today, startDate, endDate)) {
+                for (String t : times) {
+                    if (logDao.findLog(id, today, t) != null) continue;
                     MedicineLog log = new MedicineLog();
                     log.setMedicineId(id);
                     log.setMedicineName(name);
-                    log.setDosage(finalDosage);
+                    log.setDosage(dosage);
                     log.setScheduledTime(t);
                     log.setScheduledDate(today);
                     log.setStatus("pending");
-                    db.medicineLogDao().insert(log);
+                    logDao.insert(log);
                 }
             }
 
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 Toast.makeText(this,
-                        editingMedicine != null
-                                ? "Medicine updated!" : "Medicine saved!",
+                        isEdit ? "Medicine updated!" : "Medicine saved!",
                         Toast.LENGTH_SHORT).show();
                 finish();
             });
@@ -210,16 +220,24 @@ public class AddMedicineActivity extends AppCompatActivity {
     }
 
     private void loadForEdit(int id) {
-        Executors.newSingleThreadExecutor().execute(() -> {
-            editingMedicine = db.medicineDao().getMedicineById(id);
+        AppExecutors.io().execute(() -> {
+            Medicine loaded = db.medicineDao().getMedicineById(id);
             runOnUiThread(() -> {
-                if (editingMedicine == null) return;
+                if (isFinishing() || isDestroyed()) return;
+                btnSave.setEnabled(true);
+                if (loaded == null) {
+                    Toast.makeText(this, "Medicine not found", Toast.LENGTH_SHORT).show();
+                    finish();
+                    return;
+                }
+                editingMedicine = loaded;
                 etName.setText(editingMedicine.getName());
                 etDosage.setText(editingMedicine.getDosage());
                 tvStartDate.setText(editingMedicine.getStartDate());
                 tvEndDate.setText(editingMedicine.getEndDate());
 
-                switch (editingMedicine.getType()) {
+                String type = editingMedicine.getType() != null ? editingMedicine.getType() : "";
+                switch (type) {
                     case "Syrup":
                         ((RadioButton) findViewById(R.id.rb_syrup)).setChecked(true);     break;
                     case "Injection":
@@ -230,18 +248,20 @@ public class AddMedicineActivity extends AppCompatActivity {
 
                 if (editingMedicine.getReminderTimes() != null) {
                     for (String t : editingMedicine.getReminderTimes()) {
-                        int h = Integer.parseInt(t.split(":")[0]);
+                        int h;
+                        try { h = Integer.parseInt(t.split(":")[0].trim()); }
+                        catch (Exception e) { continue; }
                         if (h < 12) {
                             morningTime = t;
-                            tvMorningTime.setText(format12h(t));
+                            tvMorningTime.setText(DateUtils.formatTime12h(t));
                             cbMorning.setChecked(true);
                         } else if (h < 18) {
                             afternoonTime = t;
-                            tvAfternoonTime.setText(format12h(t));
+                            tvAfternoonTime.setText(DateUtils.formatTime12h(t));
                             cbAfternoon.setChecked(true);
                         } else {
                             nightTime = t;
-                            tvNightTime.setText(format12h(t));
+                            tvNightTime.setText(DateUtils.formatTime12h(t));
                             cbNight.setChecked(true);
                         }
                     }
@@ -253,25 +273,4 @@ public class AddMedicineActivity extends AppCompatActivity {
         });
     }
 
-    private String formatDate(Calendar cal) {
-        return String.format(Locale.getDefault(), "%04d-%02d-%02d",
-                cal.get(Calendar.YEAR),
-                cal.get(Calendar.MONTH) + 1,
-                cal.get(Calendar.DAY_OF_MONTH));
-    }
-
-    private String fmt24(int h, int m) {
-        return String.format(Locale.getDefault(), "%02d:%02d", h, m);
-    }
-
-    private String format12h(String t) {
-        try {
-            String[] p = t.split(":");
-            int h = Integer.parseInt(p[0]);
-            int m = Integer.parseInt(p[1]);
-            String period = h < 12 ? "AM" : "PM";
-            int d = (h == 0) ? 12 : (h <= 12) ? h : h - 12;
-            return String.format(Locale.getDefault(), "%d:%02d %s", d, m, period);
-        } catch (Exception e) { return t; }
-    }
 }

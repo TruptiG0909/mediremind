@@ -1,10 +1,12 @@
 package com.androidstudio.mediremind.utils;
 
 import android.content.Context;
+import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 import com.androidstudio.mediremind.database.AppDatabase;
+import com.androidstudio.mediremind.database.MedicineLogDao;
 import com.androidstudio.mediremind.models.MedicineLog;
 
 public class DailySummaryWorker extends Worker {
@@ -17,13 +19,16 @@ public class DailySummaryWorker extends Worker {
     @Override
     public Result doWork() {
         try {
-            Context ctx    = getApplicationContext();
-            AppDatabase db = AppDatabase.getInstance(ctx);
-            String today   = DateUtils.today();
+            Context ctx        = getApplicationContext();
+            MedicineLogDao dao = AppDatabase.getInstance(ctx).medicineLogDao();
+            String today       = DateUtils.today();
 
-            int taken   = db.medicineLogDao().getTakenCountForDate(today);
-            int missed  = db.medicineLogDao().getMissedCountForDate(today);
-            int pending = db.medicineLogDao().getPendingCountForDate(today);
+            // Nothing else ever set "missed": doses still pending from previous days were missed.
+            dao.markPendingAsMissedBefore(today);
+
+            int taken   = dao.getTakenCountForDate(today);
+            int missed  = dao.getMissedCountForDate(today);
+            int pending = dao.getPendingCountForDate(today);
             int total   = taken + missed + pending;
 
             PrefsManager prefs = new PrefsManager(ctx);
@@ -34,10 +39,11 @@ public class DailySummaryWorker extends Worker {
             }
 
             // ── Save summary as a history log entry ────────
-            // Only save if there were actually scheduled medicines
+            // Replace any earlier summary for today (worker retries / re-runs used to duplicate it).
+            dao.deleteSummaryForDate(today);
             if (total > 0) {
                 MedicineLog summaryLog = new MedicineLog();
-                summaryLog.setMedicineId(-1);  // -1 = summary entry
+                summaryLog.setMedicineId(MedicineLogDao.SUMMARY_MEDICINE_ID);
                 summaryLog.setMedicineName("📊 Daily Summary");
                 summaryLog.setDosage("Taken: " + taken
                         + "  Missed: " + missed
@@ -45,17 +51,17 @@ public class DailySummaryWorker extends Worker {
                 summaryLog.setScheduledDate(today);
                 summaryLog.setScheduledTime("21:00");
                 // status = "taken" if all doses taken, "missed" if any missed, else "pending"
-                if (missed > 0)      summaryLog.setStatus("missed");
+                if (missed > 0)          summaryLog.setStatus("missed");
                 else if (taken == total) summaryLog.setStatus("taken");
-                else                 summaryLog.setStatus("pending");
+                else                     summaryLog.setStatus("pending");
 
-                db.medicineLogDao().insert(summaryLog);
+                dao.insert(summaryLog);
             }
 
             return Result.success();
         } catch (Exception e) {
-            e.printStackTrace();
-            return Result.failure();
+            Log.e("DailySummaryWorker", "Daily summary failed", e);
+            return Result.retry();
         }
     }
 }

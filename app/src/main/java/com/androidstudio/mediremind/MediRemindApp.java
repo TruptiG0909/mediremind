@@ -5,7 +5,11 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
+import com.androidstudio.mediremind.database.AppDatabase;
+import com.androidstudio.mediremind.receivers.BootReceiver;
+import com.androidstudio.mediremind.utils.AppExecutors;
 import com.androidstudio.mediremind.utils.DailySummaryWorker;
+import com.androidstudio.mediremind.utils.DateUtils;
 import com.androidstudio.mediremind.utils.NotificationHelper;
 import java.util.Calendar;
 import java.util.concurrent.TimeUnit;
@@ -25,6 +29,23 @@ public class MediRemindApp extends Application {
 
         NotificationHelper.createChannel(this);
         scheduleDailySummary();
+        refreshAlarmsAndLogs();
+    }
+
+    /**
+     * Alarms are wiped by a force-stop (and may be lost on some OEM ROMs), so re-arm them
+     * on every app start. Also roll yesterday's still-pending doses over to "missed".
+     */
+    private void refreshAlarmsAndLogs() {
+        AppExecutors.io().execute(() -> {
+            try {
+                AppDatabase.getInstance(this).medicineLogDao()
+                        .markPendingAsMissedBefore(DateUtils.today());
+                BootReceiver.rescheduleAll(this);
+            } catch (Exception e) {
+                android.util.Log.e("MediRemindApp", "Startup refresh failed", e);
+            }
+        });
     }
 
     private void scheduleDailySummary() {
@@ -51,7 +72,7 @@ public class MediRemindApp extends Application {
                     ExistingPeriodicWorkPolicy.KEEP,
                     request);
         } catch (Exception e) {
-            e.printStackTrace();
+            android.util.Log.e("MediRemindApp", "Could not schedule daily summary", e);
         }
     }
 }

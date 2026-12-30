@@ -20,10 +20,14 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.androidstudio.mediremind.R;
 import com.androidstudio.mediremind.adapters.MedicineAdapter;
 import com.androidstudio.mediremind.database.AppDatabase;
+import androidx.lifecycle.LiveData;
+import com.androidstudio.mediremind.database.MedicineLogDao;
 import com.androidstudio.mediremind.models.Medicine;
+import com.androidstudio.mediremind.models.MedicineLog;
 import com.androidstudio.mediremind.utils.AlarmHelper;
+import com.androidstudio.mediremind.utils.AppExecutors;
 import com.androidstudio.mediremind.utils.DateUtils;
-import java.util.concurrent.Executors;
+import java.util.List;
 
 public class MainActivity extends AppCompatActivity
         implements MedicineAdapter.OnMedicineClickListener {
@@ -31,6 +35,11 @@ public class MainActivity extends AppCompatActivity
     private MedicineAdapter adapter;
     private AppDatabase db;
     private TextView tvGreeting, tvDate, tvTotal, tvTaken, tvPending;
+
+    // Today's logs, observed so stats update live (e.g. after tapping "Taken"
+    // on a notification while the app is open). Re-bound when the date changes.
+    private LiveData<List<MedicineLog>> todayLogs;
+    private String observedDate;
 
     private final ActivityResultLauncher<String> notifPermLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(),
@@ -62,7 +71,7 @@ public class MainActivity extends AppCompatActivity
     @Override
     protected void onResume() {
         super.onResume();
-        updateSummaryStats();
+        observeTodayStats();
         updateGreeting();
     }
 
@@ -93,21 +102,28 @@ public class MainActivity extends AppCompatActivity
         });
     }
 
-    private void updateSummaryStats() {
+    private void observeTodayStats() {
         String today = DateUtils.today();
-        Executors.newSingleThreadExecutor().execute(() -> {
-            // Total = all scheduled (pending + taken + missed) for today
-            int total   = db.medicineLogDao().getTotalCountForDate(today);
-            int taken   = db.medicineLogDao().getTakenCountForDate(today);
-            // Pending = not yet taken (pending status only, not missed)
-            int pending = db.medicineLogDao().getPendingCountForDate(today);
+        if (today.equals(observedDate)) return;
+        if (todayLogs != null) todayLogs.removeObservers(this);
+        observedDate = today;
+        todayLogs = db.medicineLogDao().getLogsByDate(today);
+        todayLogs.observe(this, this::renderStats);
+    }
 
-            runOnUiThread(() -> {
-                tvTotal.setText(String.valueOf(total));
-                tvTaken.setText(String.valueOf(taken));
-                tvPending.setText(String.valueOf(pending));
-            });
-        });
+    private void renderStats(List<MedicineLog> logs) {
+        int total = 0, taken = 0, pending = 0;
+        if (logs != null) {
+            for (MedicineLog log : logs) {
+                if (log.getMedicineId() == MedicineLogDao.SUMMARY_MEDICINE_ID) continue;
+                total++;
+                if ("taken".equals(log.getStatus()))        taken++;
+                else if ("pending".equals(log.getStatus())) pending++;
+            }
+        }
+        tvTotal.setText(String.valueOf(total));
+        tvTaken.setText(String.valueOf(taken));
+        tvPending.setText(String.valueOf(pending));
     }
 
     private void updateGreeting() {
@@ -127,10 +143,12 @@ public class MainActivity extends AppCompatActivity
         nav.setSelectedItemId(R.id.nav_home);
         nav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
+            // Other items open a new screen: return false so "Home" stays highlighted
+            // when the user comes back (previously the wrong tab stayed selected).
             if (id == R.id.nav_home)     return true;
-            if (id == R.id.nav_add)      { startActivity(new Intent(this, AddMedicineActivity.class));  return true; }
-            if (id == R.id.nav_history)  { startActivity(new Intent(this, HistoryActivity.class));      return true; }
-            if (id == R.id.nav_settings) { startActivity(new Intent(this, SettingsActivity.class));     return true; }
+            if (id == R.id.nav_add)      startActivity(new Intent(this, AddMedicineActivity.class));
+            else if (id == R.id.nav_history)  startActivity(new Intent(this, HistoryActivity.class));
+            else if (id == R.id.nav_settings) startActivity(new Intent(this, SettingsActivity.class));
             return false;
         });
     }
@@ -161,7 +179,7 @@ public class MainActivity extends AppCompatActivity
                 .setTitle("Delete Medicine")
                 .setMessage("Remove \"" + medicine.getName() + "\" and all its reminders?")
                 .setPositiveButton("Delete", (d, w) ->
-                        Executors.newSingleThreadExecutor().execute(() -> {
+                        AppExecutors.io().execute(() -> {
                             AlarmHelper.cancelAlarms(this, medicine);
                             db.medicineDao().delete(medicine);
                             runOnUiThread(() -> Toast.makeText(this,

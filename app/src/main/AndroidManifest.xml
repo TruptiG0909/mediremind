@@ -3,12 +3,13 @@
 
     <!-- Permissions -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
     <application
         android:name=".MediRemindApp"
@@ -56,22 +57,23 @@
             android:exported="false"
             android:screenOrientation="portrait" />
 
-        <!-- AlarmReceiver — must be exported so AlarmManager can fire it -->
+        <!-- AlarmReceiver — fired only via explicit PendingIntents from AlarmManager,
+             so it does not need to be exported (prevents other apps spoofing alarms) -->
         <receiver
             android:name=".receivers.AlarmReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.androidstudio.mediremind.MEDICINE_ALARM" />
-            </intent-filter>
-        </receiver>
+            android:exported="false" />
 
-        <!-- BootReceiver — reschedules alarms after phone restart -->
+        <!-- BootReceiver — reschedules alarms after restart, app update,
+             clock/timezone changes and exact-alarm permission grants -->
         <receiver
             android:name=".receivers.BootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 

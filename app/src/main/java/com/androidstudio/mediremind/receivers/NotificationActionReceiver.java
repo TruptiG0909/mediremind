@@ -1,16 +1,17 @@
 package com.androidstudio.mediremind.receivers;
 
-import android.app.AlarmManager;
-import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.util.Log;
 import com.androidstudio.mediremind.database.AppDatabase;
+import com.androidstudio.mediremind.database.MedicineLogDao;
+import com.androidstudio.mediremind.models.MedicineLog;
 import com.androidstudio.mediremind.utils.AlarmHelper;
+import com.androidstudio.mediremind.utils.AppExecutors;
 import com.androidstudio.mediremind.utils.DateUtils;
 import com.androidstudio.mediremind.utils.NotificationHelper;
 import com.androidstudio.mediremind.utils.PrefsManager;
-import java.util.concurrent.Executors;
 
 public class NotificationActionReceiver extends BroadcastReceiver {
 
@@ -27,47 +28,39 @@ public class NotificationActionReceiver extends BroadcastReceiver {
         NotificationHelper.cancelNotification(context, notifId);
 
         if (NotificationHelper.ACTION_TAKEN.equals(action)) {
-            markAsTaken(context, medId, time);
+            markAsTaken(context, medId, name, dosage, time);
         } else if (NotificationHelper.ACTION_SNOOZE.equals(action)) {
-            snooze(context, medId, notifId, name, dosage, time);
+            if (medId == -1 || time == null) return;
+            int snoozeMin = new PrefsManager(context).getSnoozeMinutes();
+            AlarmHelper.scheduleSnooze(context, medId, name, dosage, time, snoozeMin);
         }
     }
 
-    private void markAsTaken(Context context, int medId, String time) {
+    private void markAsTaken(Context context, int medId, String name, String dosage, String time) {
         if (medId == -1 || time == null) return;
-        Executors.newSingleThreadExecutor().execute(() -> {
-            String today = DateUtils.today();
-            AppDatabase.getInstance(context)
-                    .medicineLogDao()
-                    .updateStatus(medId, today, time, "taken");
+        final Context appCtx = context.getApplicationContext();
+        final PendingResult result = goAsync();
+        AppExecutors.io().execute(() -> {
+            try {
+                String today = DateUtils.today();
+                MedicineLogDao dao = AppDatabase.getInstance(appCtx).medicineLogDao();
+                // If the log row is missing (e.g. history was cleared), create it
+                // instead of silently dropping the "Taken" tap.
+                if (dao.updateStatus(medId, today, time, "taken") == 0) {
+                    MedicineLog log = new MedicineLog();
+                    log.setMedicineId(medId);
+                    log.setMedicineName(name);
+                    log.setDosage(dosage);
+                    log.setScheduledTime(time);
+                    log.setScheduledDate(today);
+                    log.setStatus("taken");
+                    dao.insert(log);
+                }
+            } catch (Exception e) {
+                Log.e("ALARM_DEBUG", "Failed to mark dose as taken", e);
+            } finally {
+                result.finish();
+            }
         });
-    }
-
-    private void snooze(Context ctx, int medId, int notifId,
-                        String name, String dosage, String time) {
-        PrefsManager prefs = new PrefsManager(ctx);
-        int snoozeMin      = prefs.getSnoozeMinutes();
-        long triggerAt     = System.currentTimeMillis() + (snoozeMin * 60_000L);
-
-        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-        if (am == null) return;
-
-        Intent i = new Intent(ctx, AlarmReceiver.class);
-        i.setAction(AlarmHelper.ACTION_ALARM);
-        i.putExtra(AlarmHelper.EXTRA_MEDICINE_ID,   medId);
-        i.putExtra(AlarmHelper.EXTRA_MEDICINE_NAME, name);
-        i.putExtra(AlarmHelper.EXTRA_DOSAGE,        dosage);
-        i.putExtra(AlarmHelper.EXTRA_TIME,          time);
-        i.putExtra(AlarmHelper.EXTRA_TIME_INDEX,    0);
-
-        PendingIntent pi = PendingIntent.getBroadcast(
-                ctx, notifId + 100, i,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
-        } else {
-            am.setExact(AlarmManager.RTC_WAKEUP, triggerAt, pi);
-        }
     }
 }

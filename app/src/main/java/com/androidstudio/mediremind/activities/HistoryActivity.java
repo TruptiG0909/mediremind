@@ -9,7 +9,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.tabs.TabLayout;
 import com.androidstudio.mediremind.R;
 import com.androidstudio.mediremind.adapters.LogAdapter;
+import androidx.lifecycle.LiveData;
 import com.androidstudio.mediremind.database.AppDatabase;
+import com.androidstudio.mediremind.models.MedicineLog;
+import java.util.List;
 import com.androidstudio.mediremind.utils.DateUtils;
 
 public class HistoryActivity extends AppCompatActivity {
@@ -17,6 +20,7 @@ public class HistoryActivity extends AppCompatActivity {
     private LogAdapter  adapter;
     private AppDatabase db;
     private TextView    tvRangeLabel;
+    private LiveData<List<MedicineLog>> currentLogs;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -87,8 +91,10 @@ public class HistoryActivity extends AppCompatActivity {
         }
 
         tvRangeLabel.setText(label);
-        db.medicineLogDao()
-                .getLogsForRange(start, end)
-                .observe(this, logs -> adapter.setLogs(logs));
+        // Detach the previous tab's query; otherwise every tab switch added another
+        // observer and an older range could overwrite the list on the next DB change.
+        if (currentLogs != null) currentLogs.removeObservers(this);
+        currentLogs = db.medicineLogDao().getLogsForRange(start, end);
+        currentLogs.observe(this, logs -> adapter.setLogs(logs));
     }
 }

@@ -60,7 +60,9 @@ public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.ViewHo
         h.tvTimes.setText(times.length() > 0 ? times.toString() : "No reminders set");
 
         // Date range
+        // Visibility must be reset both ways: ViewHolders are recycled.
         if (m.getStartDate() != null && m.getEndDate() != null) {
+            h.tvDates.setVisibility(View.VISIBLE);
             h.tvDates.setText(DateUtils.formatDisplay(m.getStartDate())
                     + " → " + DateUtils.formatDisplay(m.getEndDate()));
         } else {

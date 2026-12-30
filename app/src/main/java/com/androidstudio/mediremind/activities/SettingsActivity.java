@@ -6,8 +6,8 @@ import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
 import com.androidstudio.mediremind.R;
 import com.androidstudio.mediremind.database.AppDatabase;
+import com.androidstudio.mediremind.utils.AppExecutors;
 import com.androidstudio.mediremind.utils.PrefsManager;
-import java.util.concurrent.Executors;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -48,7 +48,7 @@ public class SettingsActivity extends AppCompatActivity {
         swVibration.setChecked(prefs.isVibrationEnabled());
         swSummary.setChecked(prefs.isDailySummaryOn());
         tvSnooze.setText(prefs.getSnoozeMinutes() + " min");
-        tvAppVersion.setText("v1.0.0");
+        tvAppVersion.setText("v" + getVersionName());
     }
 
     private void setupListeners() {
@@ -75,12 +75,22 @@ public class SettingsActivity extends AppCompatActivity {
                         .setTitle("Clear History")
                         .setMessage("This will permanently delete all medicine logs. Continue?")
                         .setPositiveButton("Clear", (d, w) ->
-                                Executors.newSingleThreadExecutor().execute(() -> {
+                                AppExecutors.io().execute(() -> {
                                     db.medicineLogDao().clearAll();
-                                    runOnUiThread(() -> Toast.makeText(this,
+                                    runOnUiThread(() -> Toast.makeText(getApplicationContext(),
                                             "History cleared", Toast.LENGTH_SHORT).show());
                                 }))
                         .setNegativeButton("Cancel", null)
                         .show());
+    }
+
+    /** Reads versionName from the package instead of a hard-coded string. */
+    private String getVersionName() {
+        try {
+            String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            return v != null ? v : "";
+        } catch (Exception e) {
+            return "";
+        }
     }
 }
